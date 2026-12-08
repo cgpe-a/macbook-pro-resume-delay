@@ -3992,6 +3992,98 @@ $ git push github mtrr-resume-fix-3
 ```
 ... so that I can reference [that version](https://github.com/cgpe-a/linux/commits/mtrr-resume-fix-3/) in [my reply](https://lore.kernel.org/lkml/CAOo6X3_5BzqKa0cwc0xYea9_+XqsFD+mgLnYDhZn5OwXeOfy_A@mail.gmail.com/).
 
-### Stand by
+## Kernel update
+
+There were no more responses. After a few Pop!OS upgrades, I updated to a more recent kernel...
+```
+$ git pull -p
+$ git branch mtrr-resume-fix-4 v7.3-rc1
+$ git checkout mtrr-resume-fix-4
+$ git cherry-pick 5642f778
+Auto-merging arch/x86/kernel/cpu/cacheinfo.c
+Auto-merging arch/x86/kernel/cpu/mtrr/generic.c
+[mtrr-resume-fix-4 328fb0a7d0f4] x86/mtrr: Expedite cache init if MTRRs change on resume
+...
+$ git describe
+v7.3-rc1-1-g328fb0a7d0f4
+$ make oldconfig
+$ cp .config .config-v7.3-rc1-1-g328fb0a7d0f4-localmodconfig
+$ make -j$(nproc)
+$ sudo make modules_install
+$ sudo make install
+$ reboot
+...
+$ uname -r
+7.3.0-rc1-custom-00001-g328fb0a7d0f4
+```
+That kernel version seems to be unstable. My btrfs filesystem went read-only, and WiFi (brcmfmac) was broken. So, try the latest stable version instead - 7.2.2, still ahead of the latest Pop!OS kernel - 7.1.5:
+```
+$ git fetch stable
+$ git branch mtrr-resume-fix-5 v7.2.2
+$ git checkout mtrr-resume-fix-5
+$ git cherry-pick 5642f778
+Auto-merging arch/x86/kernel/cpu/mtrr/generic.c
+[mtrr-resume-fix-5 a0404d72e4fb] x86/mtrr: Expedite cache init if MTRRs change on resume
+$ make mrproper
+$ cp .config-v6.19-rc8-2-g73d3f5bce14a-localmodconfig-tg3 .config
+$ make oldconfig
+$ git describe
+v7.2.2-1-ga0404d72e4fb
+$ cp .config .config-v7.2.2-1-ga0404d72e4fb-localmodconfig
+$ make -j$(nproc)
+$ sudo make modules_install
+$ sudo make install
+$ sudo kernelstub -k /boot/vmlinuz-7.2.2-custom-00001-ga0404d72e4fb -i /boot/initrd.img-7.2.2-custom-00001-ga0404d72e4fb
+$ reboot
+...
+$ uname -r
+7.2.2-custom-00001-ga0404d72e4fb
+```
+This version seems to be stable. I scrubbed my btrfs root filesystem...
+```
+sudo apt install btrfs-progs
+sudo brtfs scrub start /dev/sda5
+...
+sudo brtfs scrub status /dev/sda5
+UUID:             02acbbe0-e8ad-4851-80d5-937164789c41
+Scrub started:    Tue Sep  1 23:32:12 2026
+Status:           finished
+Duration:         0:01:04
+Total to scrub:   77.94GiB
+Rate:             1.22GiB/s
+Error summary:    no errors found
+```
+Resume is fast, about 90mS for the CPU bring up:
+```
+[  378.438244] Enabling non-boot CPUs ...
+[  378.438383] smpboot: Booting Node 0 Processor 1 APIC 0x2
+[  378.455412] CPU1 is up
+[  378.455508] smpboot: Booting Node 0 Processor 2 APIC 0x4
+[  378.470866] CPU2 is up
+[  378.470949] smpboot: Booting Node 0 Processor 3 APIC 0x6
+[  378.486040] CPU3 is up
+[  378.486097] smpboot: Booting Node 0 Processor 4 APIC 0x1
+[  378.495934] CPU4 is up
+[  378.495987] smpboot: Booting Node 0 Processor 5 APIC 0x3
+[  378.504419] CPU5 is up
+[  378.504473] smpboot: Booting Node 0 Processor 6 APIC 0x5
+[  378.514958] CPU6 is up
+[  378.515009] smpboot: Booting Node 0 Processor 7 APIC 0x7
+[  378.524531] CPU7 is up
+[  378.524535] mtrr: your CPUs had unexpected MTRR settings on resume
+```
+
+I later updated to 7.2.15 and the filesystem problems returned. This seems to be an unrelated issue, and I should bisect to find the offending change. Instead, after googling the errors I side-stepped the problems by disabling the I/O MMU:
+```
+sudo kernelstub -a intel_iommu=off
+```
+
+## Simpler approach
+
+Andre Eikmeyer [submitted a patch](https://lore.kernel.org/all/20261208104208.125856-1-dev@deq.rocks/) that simply disables the delayed MTTR restore mechanism (without going on to fully removing the code paths).
+
+He mentioned my patch in his commentary, which was nice. I tested his change and [replied](https://lore.kernel.org/all/CAOo6X3_QfggPnw92NaGGm+bOhTpOkzHpLjqSK3wdEN=FvgxJcg@mail.gmail.com/) with my concerns about correctness.
+
+## Stand by
 
 Awaiting further feedback.
