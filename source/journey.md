@@ -2454,7 +2454,7 @@ It's showing us the state of the MTRRs on the boot CPU when [`mtrr_bp_init()`](h
 
 It is clear that the call to [`mtrr_cleanup()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/cleanup.c#L670) doesn't do anything, because setting `mtrr_debug` would make it print something if it did, as you can see from how [`Dprintk()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/mtrr.h#L14) works. This means [`changed_by_mtrr_cleanup`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/mtrr.c#L551) will be 0, ensuring that [`mtrr_state_warn()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/generic.c#L730) will later be called by [`mtrr_init_finalize()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/mtrr.c#L625), diagnosing any MTRRs changes made on boot.
 
-The output starting with "`MTRR map:`" comes from [`mtrr_build_map()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/generic.c#L351). It shows the result of converting the MTTRs into ranges, with overlapping entries of the same type coalesced. Note that variable MTRR 3 overlaps 0, 1 & 2.
+The output starting with "`MTRR map:`" comes from [`mtrr_build_map()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/generic.c#L351). It shows the result of converting the MTRRs into ranges, with overlapping entries of the same type coalesced. Note that variable MTRR 3 overlaps 0, 1 & 2.
 
 The caller of [`mtrr_bp_init()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/mtrr.c#L559) is [`cache_bp_init()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/cacheinfo.c#L757), which also calls - directly, on the boot CPU - [`cache_cpu_init()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/cacheinfo.c#L719), which calls [`mtrr_generic_set_state()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/generic.c#L964). We can tell it does nothing (why would it, as it's setting the MTRRs based on the read MTRR state), because the later call to [`mtrr_state_warn()`](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/generic.c#L730) doesn't print anything.
 
@@ -2763,7 +2763,7 @@ On resume, which took ~18s, we can see changes on CPUs 0,1,6 & 7 (on a subsequen
 ```
 Note that CPU 0 is considered twice, and it appears that the changes made the first time slows down the resume.
 
-Another anomaly is that the disable/enable of MTTRs on CPU 0 resume does not change `MSR_MTRRdefType` from 0xc06 -> 0x000 -> 0xc06 as usual, but rather 0xc00 -> 0x000 -> 0xc06. That is, between suspend & resume the CPU 0 `MSR_MTRRdefType` changed from 0xc06 to 0xc00. So from ["writeback" to "uncachable"](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/if.c#L19).
+Another anomaly is that the disable/enable of MTRRs on CPU 0 resume does not change `MSR_MTRRdefType` from 0xc06 -> 0x000 -> 0xc06 as usual, but rather 0xc00 -> 0x000 -> 0xc06. That is, between suspend & resume the CPU 0 `MSR_MTRRdefType` changed from 0xc06 to 0xc00. So from ["writeback" to "uncachable"](https://elixir.bootlin.com/linux/v6.16.6/source/arch/x86/kernel/cpu/mtrr/if.c#L19).
 
 ### Split of resume changes
 
@@ -3061,7 +3061,7 @@ index adfa7e8bb865..2508ecefcc6a 100644
 +	/*
 +	 * Normally we delay MTRR (and PAT) init until cache_aps_init(), but if
 +	 * the MTRRs had to be restored on the boot processor on resume, then
-+	 * delaying any required MTTR restore on the APs can lead to very slow
++	 * delaying any required MTRR restore on the APs can lead to very slow
 +	 * CPU execution during the period when the MTRRs are inconsistent.
 +	 */
 +	if (get_cache_aps_delayed_init() && !cache_bp_changed_on_restore)
@@ -3809,7 +3809,7 @@ is what I've observed:
    have changed.
  * The AP MTRRs that are modified have the same fixed & variable MTRR
    changes as on the BP.
- * On the BP only, the default MTTR type is changed from writeback to
+ * On the BP only, the default MTRR type is changed from writeback to
    uncachable.
  * For a single boot, every suspend/resume cycle will see the same MTRR
    modifications on the same list of APs.
@@ -4106,7 +4106,7 @@ sudo kernelstub -a intel_iommu=off
 
 ## Simpler approach
 
-Andre Eikmeyer [submitted a patch](https://lore.kernel.org/all/20261208104208.125856-1-dev@deq.rocks/) that simply disables the delayed MTTR restore mechanism (without going on to fully removing the code paths).
+Andre Eikmeyer [submitted a patch](https://lore.kernel.org/all/20261208104208.125856-1-dev@deq.rocks/) that simply disables the delayed MTRR restore mechanism (without going on to fully removing the code paths).
 
 He mentioned my patch in his commentary, which was nice. I tested his change and [replied](https://lore.kernel.org/all/CAOo6X3_QfggPnw92NaGGm+bOhTpOkzHpLjqSK3wdEN=FvgxJcg@mail.gmail.com/) with my concerns about correctness.
 
