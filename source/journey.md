@@ -3746,6 +3746,32 @@ $ git push
 ```
 The deploy now works, and the [site](https://macbook-pro-resume-delay.pages.dev/) is available.
 
+#### Cloudflare pages update
+
+Later, pushing updated to these notes failed when the v1 build system stopped working. The [Sphinx instructions](https://developers.cloudflare.com/pages/framework-guides/deploy-a-sphinx-site/) has also changed, no longer requiring pipenv.
+
+```
+$ pipenv --rm
+Removing virtualenv (/home/chris/.local/share/virtualenvs/resume-delay-2EpLB0OS)...
+$ git rm Pipfile*
+```
+
+The v3 build system supports any python version, so we no longer need to limit it to 3.7, so in the settings, I removed the `PYTHON_VERSION` environment variable.
+
+Then create a new venv, and create a requirements.txt to replace the Pipfile & Pipfile.lock:
+```
+$ sudo apt install python3-venv
+$ python3.12 -m venv ~/python3.12venv
+$ source ~/python3.12venv/bin/activate
+$ pip install sphinx myst-parser
+$ echo -e "sphinx\nmyst-parser" > requirements.txt
+$ make html
+$ git add requirements.txt
+$ git commit
+$ git push
+```
+The deploy now works, and the [site](https://macbook-pro-resume-delay.pages.dev/) is available.
+
 ### b4 prep
 
 Prepare the patch, as per the [b4 prep instructions](https://b4.docs.kernel.org/en/latest/contributor/prep.html). Use the latest rc tag at the time of the prep:
