@@ -3770,7 +3770,7 @@ $ git add requirements.txt
 $ git commit
 $ git push
 ```
-The deploy now works, and the [site](https://macbook-pro-resume-delay.pages.dev/) is available.
+The deploy now works again, and the [site](https://macbook-pro-resume-delay.pages.dev/) updates.
 
 ### b4 prep
 
